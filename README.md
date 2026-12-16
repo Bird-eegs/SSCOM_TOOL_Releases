@@ -1,6 +1,6 @@
-# SSCOM TOOL V1.33
+# SSCOM TOOL V1.35
 
-基于 **Python 3.10+、Tkinter/ttk 和 pyserial** 的 Windows 串口调试工具。窗口标题为 `SSCOM TOOL V1.33`。本版支持通过 Agent Link 与本地 Agent 共享串口，退出指令表快捷编辑时自动保存。上方是尽量占满可用空间的接收区，底部为整合串口参数的发送工作区，右侧扩展栏可随时展开或隐藏。
+基于 **Python 3.10+、Tkinter/ttk 和 pyserial** 的 Windows 串口调试工具。窗口标题为 `SSCOM TOOL V1.35`。本版支持通过 Agent Link 与本地 Agent 共享串口，退出指令表快捷编辑时自动保存。上方是尽量占满可用空间的接收区，底部为整合串口参数的发送工作区，右侧扩展栏可随时展开或隐藏。
 
 参考已有 Python 工程的后台线程、队列和 PyInstaller 打包方式，界面与业务代码独立实现；运行时不依赖参考工程。工程不使用 C#、WinForms 或 Qt。
 
@@ -53,7 +53,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe main.py
 ```
 
-需要使用包含 Tcl/Tk 的 Python 发行版；标准 Windows Python 安装程序可提供 Tkinter。`run.bat` 会检查 Python 版本、Tkinter 和 pyserial，并优先使用项目的 `.venv`，不会自动联网安装依赖。也可用环境变量 `SSCOM_PYTHON` 指定 Python 解释器的绝对路径。
+需要使用包含 Tcl/Tk 的 Python 发行版；标准 Windows Python 安装程序可提供 Tkinter。`run.bat` 会检查 Python 版本、Tkinter、pyserial 和 Mistune，并优先使用项目的 `.venv`，不会自动联网安装依赖。也可用环境变量 `SSCOM_PYTHON` 指定 Python 解释器的绝对路径。
 
 ## 使用
 
@@ -67,23 +67,23 @@ py -3 -m venv .venv
 
 ## 用 Agent Link 让本机 Agent 共享串口
 
-1. 在 SSCOM TOOL 中打开目标串口并点击 **Agent Link**。接收区会显示共用脚本的路径和本窗口的 `--window` 参数。勾选「显示发送」即可同时观察发出的指令和回包。
+1. 在 SSCOM TOOL 中打开目标串口并点击 **Agent Link**。接收区会显示共用脚本的路径和本窗口的 `--window` 参数。共享成功时会自动勾选「显示发送」，可同时观察发出的指令和回包，也可手动取消。
 2. 在本机 Codex、Claude Code 或支持本地命令执行的 DeepSeek harness 对话中，用 `@` 或「添加文件」附加 `SSCOM_Agent.py`。文件在 EXE 旁，源码运行时在 `main.py` 旁。同一目录启动的所有窗口共用这个附件。
 3. 把目标窗口接收区中以「本次对话每次调用都使用」开头的提示告诉 Agent。也可以说 **「本次只操作 COM21。用附件列出窗口，确认 COM21 的窗口 ID，每次收发都指定这个 ID。」** 确认串口后再下达指令，例如 **「发送 A00 GET VER INF，结尾 CRLF，等待两行回复。」**
 4. 再次点击 **Agent Link** 即可结束共享。APP 保持原有串口连接。
 
 **多窗口使用。** Agent A 和 Agent B 可以同时用同一个脚本，分别指定各自的窗口 ID。关闭其中一个窗口后，带该 ID 的命令会报错。重新启动的窗口会获得新 ID，执行 `list` 可查询。多个 Agent 共用同一窗口时，各自可通过游标读取数据，同一串口的两笔发送请求仍须先后执行。
 
-Agent 需要与 APP 使用同一台电脑、同一用户账户，能运行 Python 3 并访问本机回环接口。脚本只用标准库。开启共享后导出的脚本记录安装目录，复制到聊天附件目录后仍能找到对应安装的窗口。每个窗口的会话凭据由 APP 保存在自己的 `.sscom-agent-<窗口标识>.session` 文件中，Windows 使用当前用户的 DPAPI 加密。只需附加 `.py` 文件。
+Agent 需要与 APP 使用同一台电脑、同一用户账户，能运行本地命令并访问本机回环接口。打包版使用 EXE 旁的 `runtime\python\python.exe` 运行附件，目标电脑无需安装 Python 或 pip。源码开发环境可使用项目 `.venv` 中的 Python 3。开启共享后导出的脚本记录安装目录，复制到聊天附件目录后仍能找到对应安装的窗口。每个窗口的会话凭据由 APP 保存在自己的 `.sscom-agent-<窗口标识>.session` 文件中，Windows 使用当前用户的 DPAPI 加密。只需附加 `.py` 文件。
 
-以下 PowerShell 命令可列出窗口、核对串口、发送和读取数据。把示例 ID 替换为目标窗口的实际 ID。只有一个共享窗口时可以省略 `--window ID`。
+在解压后的 APP 目录中，以下 PowerShell 命令可列出窗口、核对串口、发送和读取数据。把示例 ID 替换为目标窗口的实际 ID。只有一个共享窗口时可以省略 `--window ID`。
 
 ```powershell
-python .\SSCOM_Agent.py list
+.\runtime\python\python.exe .\SSCOM_Agent.py list
 $windowId = '18388_a1b2c3d4'
-python .\SSCOM_Agent.py --window $windowId status
-python .\SSCOM_Agent.py --window $windowId send "A00 GET VER INF" --ending CRLF --lines 2
-python .\SSCOM_Agent.py --window $windowId read --cursor 0
+.\runtime\python\python.exe .\SSCOM_Agent.py --window $windowId status
+.\runtime\python\python.exe .\SSCOM_Agent.py --window $windowId send "A00 GET VER INF" --ending CRLF --lines 2
+.\runtime\python\python.exe .\SSCOM_Agent.py --window $windowId read --cursor 0
 ```
 
 `read` 返回的 `next_cursor` 可用于接着读取设备上报。单次发送可能已写入但只收到部分回复，遇到 `reason=timeout` 时应核对接收区再决定是否重发。
@@ -176,7 +176,7 @@ python .\SSCOM_Agent.py --window $windowId read --cursor 0
 
 程序目录尚无 `profile.json` 时，会将旧版 `%LOCALAPPDATA%\SSCOM_TOOL` 中有效的配置及指令表复制过来；原文件保留，已有便携配置不被覆盖。点击主「发送」按钮 / `Ctrl+Enter` 和退出 APP 均触发保存。发送时先验证发送内容和参数，保存失败时本次指令不发送；退出时保存当前参数。`Ctrl+L` 清空日志。
 
-自动保存包含 `version`、`connection`、`baudrate_history`、`encoding`、`send_text`、`send_hex`、`send_ending`、`send_interval_ms`、`receive_hex`、`parse_ansi`、`timestamps`、`show_tx`、`receive_font_size`、`receive_font_family`、`receive_font_style`、`receive_font_color`、`receive_encoding`、`ui_language`，以及窗口布局字段 `window_width`、`window_height`、`window_maximized`、`preset_panel_width`、`presets_visible`。`connection` 只包含 `port`、`baudrate`、`bytesize`、`parity`、`stopbits`、`dtr`、`rts`。配置格式的 `version` 保持为 `1`，与程序版本 V1.33 分开。`send_text` 保存输入区当前内容，因此「以HEX发送」勾选时保存的是转换后的 HEX 字符串，恢复时不会重复转换。
+自动保存包含 `version`、`connection`、`baudrate_history`、`encoding`、`send_text`、`send_hex`、`send_ending`、`send_interval_ms`、`receive_hex`、`parse_ansi`、`timestamps`、`show_tx`、`receive_font_size`、`receive_font_family`、`receive_font_style`、`receive_font_color`、`receive_encoding`、`ui_language`，以及窗口布局字段 `window_width`、`window_height`、`window_maximized`、`preset_panel_width`、`presets_visible`。`connection` 只包含 `port`、`baudrate`、`bytesize`、`parity`、`stopbits`、`dtr`、`rts`。配置格式的 `version` 保持为 `1`，与程序版本 V1.35 分开。`send_text` 保存输入区当前内容，因此「以HEX发送」勾选时保存的是转换后的 HEX 字符串，恢复时不会重复转换。
 
 退出时保存窗口大小和扩展栏实际宽度，下次启动恢复；最大化窗口同时记录普通窗口尺寸。扩展隐藏时保留最近宽度和隐藏状态，再次展开恢复该宽度；若屏幕或窗口变小，按可用空间限制扩展宽度，保留接收区。
 
@@ -247,7 +247,7 @@ src/sscom_tool/
   storage.py                    JSON 校验、旧数据迁入与原子保存
 scripts/                        启动、测试、离线打包脚本
 tests/                          核心测试与窗口回环测试
-requirements.txt                唯一运行时外部依赖：pyserial
+requirements.txt                串口使用 pyserial，本地 Markdown 排版使用 Mistune，Windows 网页预览使用 tkwebview
 ```
 
 串口工作线程处理 I/O 和队列，UI 线程通过 `after()` 轮询事件。接收使用增量解码，支持跨读取边界的 UTF-8 / GBK 字符。关闭「解析ANSI」时，普通文本模式会将不可见控制字节显示为 `\x00` 等形式。「HEX 显示」可核对原始字节，包括填充、编码无效字节和转义序列。
@@ -260,10 +260,10 @@ requirements.txt                唯一运行时外部依赖：pyserial
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
 
-默认产物为 `dist\SSCOM_TOOL.exe`，文件名不附加版本号；程序标题及更新检查仍使用 `src/sscom_tool/__init__.py` 中的版本。首次在其他开发电脑打包前，需自行准备 PyInstaller：
+默认产物为 `dist\SSCOM_TOOL.exe`，文件名不附加版本号；程序标题及更新检查仍使用 `src/sscom_tool/__init__.py` 中的版本。首次在其他开发电脑打包前，请安装项目依赖和 PyInstaller：
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install pyinstaller
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt pyinstaller
 ```
 
 最终EXE由用户执行打包。旧EXE仍在运行时Windows不允许覆盖同名文件；也可用以下命令指定其他名称，`verify.ps1`和`tests\exe_smoke.ps1`支持同名参数：
@@ -282,15 +282,21 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1 -Exe
 .\build_ver_exe.bat -FastStart
 ```
 
-对应产物为 `dist\SSCOM_TOOL\SSCOM_TOOL.exe` 或 `dist\SSCOM_TOOL_V1.33\SSCOM_TOOL_V1.33.exe`。必须分发整个目录（包括 `_internal`），不能只复制里面的EXE；配置仍保存在EXE旁边。默认不加 `-FastStart` 时继续生成独立单文件EXE，方便现有GitHub Releases分发，但仍有解包开销。目录包若发布需整体压缩分发，现有更新检查仍只打开下载链接，不负责安装目录包。本次未执行最终打包，不能将源码启动耗时作为目录包EXE的实测值。
+对应产物为 `dist\SSCOM_TOOL\SSCOM_TOOL.exe` 或 `dist\SSCOM_TOOL_V1.35\SSCOM_TOOL_V1.35.exe`。必须分发整个目录（包括 `_internal`），不能只复制里面的EXE；配置仍保存在EXE旁边。默认不加 `-FastStart` 时继续生成独立单文件EXE，方便现有GitHub Releases分发，但仍有解包开销。目录包若发布需整体压缩分发，现有更新检查仍只打开下载链接，不负责安装目录包。本次未执行最终打包，不能将源码启动耗时作为目录包EXE的实测值。
+
+三个打包入口都会在主 EXE 旁生成 `SSCOM_Agent.py` 与 `runtime\python\`。构建时从本机 Windows CPython 复制解释器、标准库、原生模块及许可证，校验随包解释器可以独立运行附件，整个过程可离线完成。
+
+**分享给没有安装 Python 的电脑**时，将本次构建的 EXE、`SSCOM_Agent.py` 和整个 `runtime` 文件夹一起压缩。FastStart 包还需包含同目录的 `_internal`。对方解压后即可启用 Agent Link。使用真实设备时，先在 Windows 设备管理器中确认串口已识别。GitHub 发布时可把完整便携 ZIP 作为附件，供首次使用者下载。
 
 ## 版本更新提醒与发布
 
 APP 使用公开的 GitHub Releases API 查询 `Bird-eegs/SSCOM_TOOL_Releases` 的最新正式版，默认启动约5秒后检查一次，运行期间每小时检查一次。请求由独立后台线程执行，界面线程处理结果；重复手动点击共用正在执行的请求。无需登录 GitHub，也不在 EXE 中存放访问令牌。实现参考 [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) 和 [API 请求建议](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api)。
 
-「帮助 → 版本更新」点击后立即打开同一个版本更新窗口，显示「正在获取最新版本……」与不确定进度动画。窗口相对 APP 居中，移动主窗口时跟随居中，并限制在所在显示器工作区内。界面字符按当前选中的语言显示；检查仍由后台线程执行，串口收发保持运行。
+「帮助 → 版本更新」点击后立即打开同一个版本更新窗口，显示「正在获取最新版本……」与不确定进度动画。弹窗目标尺寸为 1300 × 900 像素，相对 APP 居中，移动主窗口时跟随居中。显示器工作区不足时自动缩小以保留完整窗口。界面字符按当前选中的语言显示；检查仍由后台线程执行，串口收发保持运行。
 
 加载完成后原窗口切换为新版信息、无新版、网络错误或限流结果，停止进度动画；「重新获取」仍复用这个窗口。更新检查失败时，提示下方空一行显示「也可以联系作者： tansensli@outlook.com」，随界面语言切换；重新获取时清除上次失败提示。浏览器打开失败、提醒设置保存失败及下载入口已打开的说明也在同一窗口内显示，不另外弹出版本更新相关的信息框。关闭加载窗口不会关闭串口，也不会在本次请求返回时再次自动打开；自动检查无新版或失败时仍保持安静。
+
+更新窗口通过 Windows 的 Microsoft Edge WebView2 显示 GitHub 发布页的说明正文。二级标题带分隔线，三级标题不带线，列表、表格、代码块和折叠内容沿用 GitHub 排版。若发布网页加载失败，窗口使用更新接口返回的 HTML。若电脑缺少 WebView2，Tkinter 会在本地排版 Markdown，支持分级标题、一级和二级标题下的分隔线、粗体、斜体、带起始编号的有序列表、嵌套项目符号、只读任务复选标记及代码块。WebView2 浏览器运行时由操作系统提供。预览缓存位于配置文件旁的 `.sscom-preview` 目录。
 
 发现更高版本时，显示当前版本、最新版本、发布说明与三个选项：
 
@@ -304,10 +310,10 @@ APP 使用公开的 GitHub Releases API 查询 `Bird-eegs/SSCOM_TOOL_Releases` �
 
 每次发布的操作：
 
-1. 同步修改 `__version__` 与 `APP_TITLE`。本版为 `1.0.33` 和 `SSCOM TOOL V1.33`。
+1. 同步修改 `__version__` 与 `APP_TITLE`。本版为 `1.0.35` 和 `SSCOM TOOL V1.35`。
 2. 用户运行 `build_exe.bat`，生成 `dist\SSCOM_TOOL.exe`。
-3. 在更新仓库创建 **正式 Release**，Tag 为 **`v1.0.33`**，填写更新说明并上传 **`SSCOM_TOOL.exe`**；设为最新发布，不勾选预发布。仅提交源代码或创建 Tag 不能替代这一步。
-4. 后续例如 V1.34 使用 Tag `v1.0.34`、附件仍为 `SSCOM_TOOL.exe`。客户端按整数版本段比较，不按小数或字符串比较。
+3. 在更新仓库创建 **正式 Release**，Tag 为 **`v1.0.35`**，填写更新说明并上传 **`SSCOM_TOOL.exe`**；设为最新发布，不勾选预发布。仅提交源代码或创建 Tag 不能替代这一步。
+4. 后续例如 V1.36 使用 Tag `v1.0.36`、附件仍为 `SSCOM_TOOL.exe`。客户端按整数版本段比较，不按小数或字符串比较。
 
 **已分发的 V1.21 没有检查更新功能，需用户先手动安装一次 V1.22 或更新版本。之后在 APP 运行且网络可访问 GitHub 时，才会收到后续版本提醒。APP 关闭时不会检查。** 本地版本高于最新发布版本时不会提示降级。
 
